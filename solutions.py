@@ -1,14 +1,31 @@
+import heapq
 import inspect
 import sys
+from collections import Counter
 
+import math
 from santas_bag.utils import get_read_and_solve, get_naughty_or_nice
 
 with open('.env') as f:
     session_ = f.readlines()[0]
-naughty_or_nice = get_naughty_or_nice(year=2023, session_id=session_)
+naughty_or_nice = get_naughty_or_nice(year=2026, session_id=session_)
 
 
 delims = {}
+
+
+def day_1(data: list[int], part=1) -> int:
+    counter = Counter(data)
+    if part == 1:
+        return math.prod(int(id_) for id_, _ in Counter(data).most_common(3))
+
+    h = [(count, id_) for id_, count in counter.items()]
+    heapq.heapify(h)
+    prod = 1
+    for _ in range(3):
+        _, id_ = heapq.heappop(h)
+        prod *= int(id_)
+    return prod
 
 
 if __name__ == '__main__':
@@ -23,7 +40,7 @@ if __name__ == '__main__':
     parsers = {name: member for name, member in members
              if inspect.isfunction(member) if name.startswith('parse')}
 
-    read_and_solve_ = get_read_and_solve(2023, session_)
+    read_and_solve_ = get_read_and_solve(2026, session_)
     for i in args_:
         day = f'day_{i}'
         if day not in funcs:
