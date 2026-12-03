@@ -35,11 +35,10 @@ def day_2(data: list[str], part=1) -> int:
                  for j, c2 in enumerate(space)}
 
     if not part == 1:
-        counter = Counter(data)
-        reordered = []
+        counter, dist_ = Counter(data), 1
         for curr in 'r' + space[:0:-1]:
-            reordered.extend([curr] * counter[curr])
-        data = reordered
+            dist_ += (6 * (counter[curr] - 1)) + 5
+        return dist_
 
     current, distance = 'r', 0
     for d in data:
