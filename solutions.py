@@ -138,10 +138,7 @@ def day_5(data: list[str], part=1) -> int:
 
 
 
-def day_6(data: list[str], part=1) -> int:
-    if part != 1:
-        return NotImplemented
-
+def day_6(data: list[str], part=1) -> int | str:
     graph = defaultdict(set)
     for d in data:
         v, *edges = map(abs, ints(d))
@@ -201,7 +198,40 @@ def day_6(data: list[str], part=1) -> int:
         current_row = next_row
         edge_count = 3 if current_row in corners else 4
 
-    return grid[len(grid)//2][len(grid[0])//2]
+    if part == 1:
+        return grid[len(grid)//2][len(grid[0])//2]
+
+    inbounds = get_inbounds(grid)
+    # corrected_grid = {1: (29, 46), 2: (58, 28), 3: (34, 55)}
+    corrected_grid = {1: (19, 10), 2: (21, 9), 3: (19, 11)}
+    # corrected_grid = {1: (20, 11), 2: (22, 10), 3: (20, 12)}
+    oriented = set()
+    to_search = [(y, x, v) for y, row in enumerate(grid) for x, v in enumerate(row) if v in {1, 2, 3}]
+    while to_search:
+        y, x, v = to_search.pop()
+        print(f'{y=} {x=} {v=}')
+        if v in oriented:
+            continue
+        oriented.add(v)
+        for yi, xi in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            new_y, new_x = y + yi, x + xi
+            print(f'\t{yi=} {new_y=} {xi=} {new_x=}')
+            if inbounds(new_y, new_x):
+                oriented_y, oriented_x = corrected_grid[v]
+                id_ = grid[new_y][new_x]
+                print(f'\t\t{id_=} {oriented_y=} {oriented_x=} {(oriented_y + yi, oriented_x + xi)}')
+                # if id_ == 2026:
+                if id_ == 7:
+                    return f'{oriented_x + xi + 1},{oriented_y + yi + 1}'
+                corrected_grid[id_] = (oriented_y + yi, oriented_x + xi)
+                to_search.append((new_y, new_x, id_))
+            else:
+                print(f'\t\t\tout of bounds')
+
+
+    for row in corrected_grid:
+        print(row)
+    return -1
 
 
 
