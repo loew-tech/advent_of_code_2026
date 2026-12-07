@@ -94,42 +94,23 @@ def day_3_part2(data: list[str]) -> int:
 
 
 def day_4(data: list[str], part=1) -> int:
-    if not part == 1:
-        return NotImplemented
-
-    def is_valid_substr(instruct: str, pattern: str) -> bool:
-        return bool(pattern) and all(
-            c == '?' or c == pattern[i % len(pattern)]
-            for i, c in enumerate(instruct)
-        )
-
-    def get_all_combos(temp_: list[str], indx=0, acc=''):
-        for i_ in range(indx, len(temp_)):
-            c_ = temp_[i_]
-            if len(c_) == 1:
-                acc += c_
-                continue
-            for cc in c_:
-                for combo_ in get_all_combos(temp_, i_+1, acc+cc):
-                    yield combo_
-            return
-        yield acc
+    return day_4_solve(data) if part == 1 else day_4_solve([''.join(data)])
 
 
-    keys = 'roygbv'
-    def solve(instruction) -> int:
-        temp = []
-        for i, c in enumerate(instruction):
-            temp.append(keys if c == '?' else c)
-            for combo in get_all_combos(temp):
-                if is_valid_substr(instruction, combo):
-                    return i + 1
-        return len(instruction)
+def day_4_solve(data: list[str]) -> int:
+    def solve(instruction: str) -> int:
+        known = {(i, c) for i, c in enumerate(instruction) if not c == '?'}
+        for n in range(1, len(instruction) + 1):
+            colors = {}
+            for i, c in known:
+                if (slot := i % n) in colors and not colors[slot] == c:
+                    break
+                colors[slot] = c
+            else:
+                return n
+        return 0
 
     return sum(solve(entry) for entry in data)
-
-
-
 
 
 if __name__ == '__main__':
