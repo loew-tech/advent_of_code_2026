@@ -1,9 +1,11 @@
 import heapq
 import inspect
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 
 import math
+
+from santas_bag.grid import get_inbounds
 from santas_bag.utils import get_read_and_solve, get_naughty_or_nice
 
 with open('.env') as f:
@@ -45,6 +47,63 @@ def day_2(data: list[str], part=1) -> int:
         distance += distances[current, d]
         current = d
     return distance
+
+
+def day_3(data: list[str], part=1) -> int:
+    return day_3_part1(data) if part == 1 else day_3_part2(data)
+
+def day_3_part1(data: list[str]) -> int:
+    trees, squares_count = defaultdict(set), 0
+
+    def is_square(y_, x_, delta_: int) -> bool:
+        return {x_, x_ + delta_} <= trees[y_ + delta_]
+
+    for y, row in enumerate(data):
+        for x, c in enumerate(row):
+            if c == '.':
+                continue
+
+            for xn in trees[y]:
+                delta = xn - x
+                squares_count += is_square(y, x, delta)
+            trees[y].add(x)
+
+    return squares_count
+
+
+def day_3_part2(data: list[str]) -> int:
+    trees, squares_count = defaultdict(set), 0
+    inbounds = get_inbounds(data)
+
+    for y, row in enumerate(data):
+        for x, c in enumerate(row):
+            if c == '.':
+                continue
+            print(f'tree at {y=} {x=}')
+            for yy in range(y, -1, -1):
+                for xx in trees[yy]:
+                    delta_y, delta_x = yy - y, xx - x
+                    yl, xl = yy + delta_x, xx - delta_y
+                    print(f'\t{yy=} {xx=} {delta_x=} {delta_y=}')
+                    for i in range(2):
+                        print(f'\t\t{yl=} {xl=} {delta_x=} {delta_y=}')
+                        if not inbounds(yl, xl):
+                            print(f'\t\t\tout of bounds')
+                            break
+                        if not inbounds(yl, xl) or data[yl][xl] == '.':
+                            print(f'\t\t\tbreaking {inbounds(yl, xl) and data[yl][xl]=}')
+                            break
+                        if not i:
+                            delta_y *= -1
+                            delta_x *= -1
+                        else:
+                            squares_count += 1
+                            break
+                        xl, yl = xl + delta_x, yl + delta_y
+                        delta_y, delta_x = delta_x, delta_y
+                    # squares_count += inbounds(yl, xl) and data[xl][yl] == '#'
+            trees[y].add(x)
+    return squares_count // 2
 
 
 if __name__ == '__main__':
