@@ -79,29 +79,16 @@ def day_3_part2(data: list[str]) -> int:
         for x, c in enumerate(row):
             if c == '.':
                 continue
-            print(f'tree at {y=} {x=}')
             for yy in range(y, -1, -1):
                 for xx in trees[yy]:
                     delta_y, delta_x = yy - y, xx - x
                     yl, xl = yy + delta_x, xx - delta_y
-                    print(f'\t{yy=} {xx=} {delta_x=} {delta_y=}')
-                    for i in range(2):
-                        print(f'\t\t{yl=} {xl=} {delta_x=} {delta_y=}')
-                        if not inbounds(yl, xl):
-                            print(f'\t\t\tout of bounds')
-                            break
-                        if not inbounds(yl, xl) or data[yl][xl] == '.':
-                            print(f'\t\t\tbreaking {inbounds(yl, xl) and data[yl][xl]=}')
-                            break
-                        if not i:
-                            delta_y *= -1
-                            delta_x *= -1
-                        else:
-                            squares_count += 1
-                            break
-                        xl, yl = xl + delta_x, yl + delta_y
-                        delta_y, delta_x = delta_x, delta_y
-                    # squares_count += inbounds(yl, xl) and data[xl][yl] == '#'
+                    if not inbounds(yl, xl) or data[yl][xl] == '.':
+                        continue
+                    delta_y *= -1
+                    delta_x *= -1
+                    xl, yl = xl + delta_x, yl + delta_y
+                    squares_count += inbounds(yl, xl) and data[yl][xl] == '#'
             trees[y].add(x)
     return squares_count // 2
 
@@ -131,7 +118,6 @@ if __name__ == '__main__':
 
         def part_2(data):
             return funcs[day](data, part=2)
-
 
         res1, res2 = read_and_solve_(i,
                                     part_1,
