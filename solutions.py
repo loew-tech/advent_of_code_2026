@@ -93,6 +93,45 @@ def day_3_part2(data: list[str]) -> int:
     return squares_count // 2
 
 
+def day_4(data: list[str], part=1) -> int:
+    if not part == 1:
+        return NotImplemented
+
+    def is_valid_substr(instruct: str, pattern: str) -> bool:
+        return bool(pattern) and all(
+            c == '?' or c == pattern[i % len(pattern)]
+            for i, c in enumerate(instruct)
+        )
+
+    def get_all_combos(temp_: list[str], indx=0, acc=''):
+        for i_ in range(indx, len(temp_)):
+            c_ = temp_[i_]
+            if len(c_) == 1:
+                acc += c_
+                continue
+            for cc in c_:
+                for combo_ in get_all_combos(temp_, i_+1, acc+cc):
+                    yield combo_
+            return
+        yield acc
+
+
+    keys = 'roygbv'
+    def solve(instruction) -> int:
+        temp = []
+        for i, c in enumerate(instruction):
+            temp.append(keys if c == '?' else c)
+            for combo in get_all_combos(temp):
+                if is_valid_substr(instruction, combo):
+                    return i + 1
+        return len(instruction)
+
+    return sum(solve(entry) for entry in data)
+
+
+
+
+
 if __name__ == '__main__':
     testing_ = '-t' in sys.argv[1:] or '-testing' in sys.argv[1:]
     sys_args = [int(i) for i in sys.argv[1:] if i.isnumeric()]
