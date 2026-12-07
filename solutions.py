@@ -8,12 +8,17 @@ import math
 from santas_bag.grid import get_inbounds
 from santas_bag.utils import get_read_and_solve, get_naughty_or_nice
 
+from classes import Microwave
+
 with open('.env') as f:
     session_ = f.readlines()[0]
 naughty_or_nice = get_naughty_or_nice(year=2026, session_id=session_)
 
 
-delims = {2: None}
+delims = {
+    2: None,
+    5: ' '
+}
 
 
 def day_1(data: list[int], part=1) -> int:
@@ -111,6 +116,22 @@ def day_4_solve(data: list[str]) -> int:
         return 0
 
     return sum(solve(entry) for entry in data)
+
+
+def day_5(data: list[str], part=1) -> int:
+    if part == 1:
+        return NotImplemented
+
+    microwave, unique = Microwave(), {0}
+    for i, btn1 in enumerate(data):
+        for j, btn2 in enumerate(data):
+            for k, btn3 in enumerate(data):
+                for b in (btn1, btn2, btn3):
+                    microwave.press_button(b)
+                unique.add(microwave.display)
+                microwave.reset()
+
+    return sum(unique)
 
 
 if __name__ == '__main__':
