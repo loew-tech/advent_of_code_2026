@@ -5,7 +5,10 @@ from collections import Counter, defaultdict
 
 import math
 
+import santas_bag
 from santas_bag.grid import get_inbounds
+from santas_bag.parse import ints
+from santas_bag.search import bidirectional_search
 from santas_bag.utils import get_read_and_solve, get_naughty_or_nice
 
 from classes import Microwave
@@ -119,7 +122,7 @@ def day_4_solve(data: list[str]) -> int:
 
 
 def day_5(data: list[str], part=1) -> int:
-    if part == 1:
+    if not part == 1:
         return NotImplemented
 
     microwave, unique = Microwave(), {0}
@@ -132,6 +135,75 @@ def day_5(data: list[str], part=1) -> int:
                 microwave.reset()
 
     return sum(unique)
+
+
+
+def day_6(data: list[str], part=1) -> int:
+    if part != 1:
+        return NotImplemented
+
+    graph = defaultdict(set)
+    for d in data:
+        v, *edges = map(abs, ints(d))
+        for e in edges:
+            graph[v].add(e)
+            graph[e].add(v)
+
+    corners, perimeter = set(), set()
+    for node, edges in graph.items():
+        if len(edges) == 2:
+            corners.add(node)
+        elif len(edges) == 3:
+            perimeter.add(node)
+
+    neighbors = {node: set(edges) for node, edges in graph.items()}
+    previous_row = []
+
+    def get_next_in_row(nd_, edge_count_, column):
+        candidates = {
+            n for n in graph[nd_]
+            if n in graph
+            and len(neighbors[n]) in {edge_count_, edge_count_ - 1}
+        }
+        if previous_row:
+            if column >= len(previous_row):
+                return False, True
+            candidates &= neighbors[previous_row[column]]
+        next_ = next(iter(candidates), False)
+        terminate = (
+            next_ is False
+            or len(neighbors[next_]) == edge_count_ - 1
+        )
+        return next_, terminate
+
+    current_row, edge_count, grid = next(iter(corners)), 3, []
+    while current_row is not False:
+        current = current_row
+        next_row = next(iter(graph[current_row] & (perimeter | corners) & graph.keys()), False)
+
+        if not previous_row and next_row is not False:
+            graph[current_row].remove(next_row)
+
+        row_nodes, terminal = [current], False
+        while not terminal:
+            nxt, terminal = get_next_in_row(current, edge_count, len(row_nodes))
+            if nxt is False:
+                break
+
+            del graph[current]
+            current = nxt
+            row_nodes.append(current)
+
+        del graph[current]
+        next_row = next(iter(neighbors[current_row] & graph.keys()), False)
+        previous_row = row_nodes
+        grid.append(previous_row)
+        current_row = next_row
+        edge_count = 3 if current_row in corners else 4
+
+    return grid[len(grid)//2][len(grid[0])//2]
+
+
 
 
 if __name__ == '__main__':
