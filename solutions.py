@@ -1,7 +1,7 @@
 import heapq
 import inspect
 import sys
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 
 import math
 
@@ -201,38 +201,82 @@ def day_6(data: list[str], part=1) -> int | str:
     if part == 1:
         return grid[len(grid)//2][len(grid[0])//2]
 
+    target = 2026
+    target_y, target_x = [(y, x) for y, row in enumerate(grid) for x, v in enumerate(row) if v == target].pop()
+    def is_closer(y_, yi_, x_, xi_: int) -> bool:
+        return abs(y_ + yi_ - target_y) < abs(y_ - target_y) or abs(x_ + xi_ - target_x) < abs(x_ - target_x)
+
     inbounds = get_inbounds(grid)
-    # corrected_grid = {1: (29, 46), 2: (58, 28), 3: (34, 55)}
-    corrected_grid = {1: (19, 10), 2: (21, 9), 3: (19, 11)}
-    # corrected_grid = {1: (20, 11), 2: (22, 10), 3: (20, 12)}
-    oriented = set()
-    to_search = [(y, x, v) for y, row in enumerate(grid) for x, v in enumerate(row) if v in {1, 2, 3}]
-    while to_search:
-        y, x, v = to_search.pop()
-        print(f'{y=} {x=} {v=}')
-        if v in oriented:
-            continue
-        oriented.add(v)
+    corrected_grid = {1: (30, 47), 2: (59, 29), 3: (35, 56)}
+    current = min([(y, x, v) for y, row in enumerate(grid) for x, v in enumerate(row) if v in {1, 2, 3}],
+                  key=lambda i: abs(i[0] - target_y) + abs(i[1] - target_x))
+    y_or, x_or = corrected_grid[current[2]]
+    while not current[2] == target:
+        y, x, v = current
         for yi, xi in ((-1, 0), (1, 0), (0, -1), (0, 1)):
             new_y, new_x = y + yi, x + xi
-            print(f'\t{yi=} {new_y=} {xi=} {new_x=}')
-            if inbounds(new_y, new_x):
-                oriented_y, oriented_x = corrected_grid[v]
-                id_ = grid[new_y][new_x]
-                print(f'\t\t{id_=} {oriented_y=} {oriented_x=} {(oriented_y + yi, oriented_x + xi)}')
-                # if id_ == 2026:
-                if id_ == 7:
-                    return f'{oriented_x + xi + 1},{oriented_y + yi + 1}'
-                corrected_grid[id_] = (oriented_y + yi, oriented_x + xi)
-                to_search.append((new_y, new_x, id_))
-            else:
-                print(f'\t\t\tout of bounds')
+            if not inbounds(new_y, new_x) or not is_closer(y, yi, x, xi):
+                continue
+            y_or -= yi
+            x_or += xi
+            current = new_y, new_x, grid[new_y][new_x]
+            break
+
+    return f'{x_or},{y_or}'
 
 
-    for row in corrected_grid:
-        print(row)
-    return -1
+def day_7(data: list[str], part=1) -> str:
+    if not part == 1:
+        return NotImplemented
 
+    locations, vectors, between = {}, {}, {}
+
+    def handle_vector(node_id_, from_, y_, x_):
+        if from_ in locations:
+            y_from, x_from = locations[from_]
+            locations[node_id_] = (y_ + y_from, x_ + x_from)
+            return
+        vectors[node_id_] = (from_, y_, x_)
+
+
+    for entry in data:
+        id_ = entry.split()[0]
+        if 'between' in entry:
+            *_, first, _, second = entry.split()
+            between[id_] = [first, second]
+        elif 'from' in entry:
+            y, x = ints(entry)
+            from_id = entry.split()[-1]
+            handle_vector(id_, from_id, y, x)
+        elif 'at' in entry:
+            y, x = ints(entry)
+            locations[id_] = (y, x)
+        else:
+            raise ValueError(f'Unknown entry: {entry}')
+
+    n = 0
+    while (vectors or between) and (n:=n+1) < 100:
+        # print(f'{len(vectors)=} {len(between)=}')
+        # print(f'{vectors=}')
+        # print(f'{between=}')
+        for id_, (from_id, dy, dx) in [*vectors.items()]:
+            if from_id not in locations:
+                continue
+            y, x = locations[from_id]
+            locations[id_] = (y + dy, x + dx)
+            del vectors[id_]
+
+        for id_, (frst, scnd) in [*between.items()]:
+            if frst not in locations or scnd not in locations:
+                continue
+            fy, fx = locations[frst]
+            sy, sx = locations[scnd]
+            locations[id_] = ((fy + sy) // 2, (fx + sx) // 2)
+            del between[id_]
+        # print()
+
+    y, x = locations['SHOVEL']
+    return f'{y},{x}'
 
 
 
