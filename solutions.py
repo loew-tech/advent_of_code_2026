@@ -4,12 +4,9 @@ import sys
 from collections import Counter, defaultdict, deque
 
 import math
-from itertools import count
 
-import santas_bag
 from santas_bag.grid import get_inbounds
 from santas_bag.parse import ints
-from santas_bag.search import bidirectional_search
 from santas_bag.utils import get_read_and_solve, get_naughty_or_nice
 
 from classes import Microwave
@@ -21,7 +18,8 @@ naughty_or_nice = get_naughty_or_nice(year=2026, session_id=session_)
 
 delims = {
     2: None,
-    5: ' '
+    5: ' ',
+    8: None,
 }
 
 
@@ -319,6 +317,27 @@ def day_7(data: list[str], part=1) -> str:
     y, x = locations['SHOVEL']
     return f'{y},{x}'
 
+
+def _parse_day_8(data: str):
+    ret = []
+    for line in data.strip().splitlines():
+        print(f'{line=}')
+        r = line.split(':')[-1].strip()
+        ret.append(r)
+    return ret[0], int(ret[1]), int(ret[2])
+
+
+def day_8(data: str, part=1) -> str:
+    if not part == 1:
+        return NotImplemented
+
+    seed_, start, length = _parse_day_8(data)
+    seed, count, subtracted = list(seed_), 0, 1
+    while  len(seed) < start + length:
+        chunk = seed[count-1:2*count-1]
+        seed.extend(chunk[::-1])
+        count += 1
+    return ''.join(seed[start - 1:start + length - 1])
 
 
 if __name__ == '__main__':
