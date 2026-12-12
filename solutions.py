@@ -4,6 +4,7 @@ import sys
 from collections import Counter, defaultdict, deque
 
 import math
+from itertools import count
 
 import santas_bag
 from santas_bag.grid import get_inbounds
@@ -229,21 +230,22 @@ def day_7(data: list[str], part=1) -> str:
     if not part == 1:
         return NotImplemented
 
-    locations, vectors, between = {}, {}, {}
-
+    locations, vectors, between = {}, defaultdict(set), defaultdict(set)
     def handle_vector(node_id_, from_, y_, x_):
         if from_ in locations:
             y_from, x_from = locations[from_]
             locations[node_id_] = (y_ + y_from, x_ + x_from)
             return
-        vectors[node_id_] = (from_, y_, x_)
+        vectors[node_id_].add((from_, y_, x_))
+        if not part == 1:
+            vectors[from_].add((id_, -y_, -x_))
 
 
     for entry in data:
         id_ = entry.split()[0]
         if 'between' in entry:
             *_, first, _, second = entry.split()
-            between[id_] = [first, second]
+            between[id_].add((first, second))
         elif 'from' in entry:
             y, x = ints(entry)
             from_id = entry.split()[-1]
@@ -254,26 +256,65 @@ def day_7(data: list[str], part=1) -> str:
         else:
             raise ValueError(f'Unknown entry: {entry}')
 
+    def process_vector(node_id, from_, y_acc, x_acc) -> bool:
+        if node_id in locations:
+            return True
+
+        if from_id in locations:
+            y_, x_ = locations[from_id]
+            locations[node_id] = (y_acc + x_, x_acc + y_)
+            return True
+
+
+        if from_ in vectors:
+            success = False
+            for (next_, dy_, dx_) in [*vectors[from_]]:
+                if not (success:=process_vector(from_, next_, dy_, dx_)):
+                    continue
+                break
+
+            if not success:
+                return False
+
+            vectors[from_].remove((next_, dy_, dx_))
+            y_, x_ = locations[from_id]
+            locations[node_id] = (y_acc + y_, x_acc + x_)
+            return True
+
+        return False
+
+
+
     n = 0
     while (vectors or between) and (n:=n+1) < 100:
-        # print(f'{len(vectors)=} {len(between)=}')
-        # print(f'{vectors=}')
-        # print(f'{between=}')
-        for id_, (from_id, dy, dx) in [*vectors.items()]:
-            if from_id not in locations:
-                continue
-            y, x = locations[from_id]
-            locations[id_] = (y + dy, x + dx)
-            del vectors[id_]
+        print(f'{n=} {len(vectors)=} {len(between)=}')
+        for id_, nghbrs in [*vectors.items()]:
+            for (from_id, dy, dx) in [*nghbrs]:
+                if process_vector(id_, from_id, dy, dx):
+                    nghbrs.remove((from_id, dy, dx))
+            if not nghbrs:
+                del vectors[id_]
+            # if from_id not in locations:
+            #     continue
+            # y, x = locations[from_id]
+            # locations[id_] = (y + dy, x + dx)
+            # del vectors[id_]
 
-        for id_, (frst, scnd) in [*between.items()]:
-            if frst not in locations or scnd not in locations:
-                continue
-            fy, fx = locations[frst]
-            sy, sx = locations[scnd]
-            locations[id_] = ((fy + sy) // 2, (fx + sx) // 2)
-            del between[id_]
+        for id_, edges in [*between.items()]:
+            for (frst, scnd) in [*edges]:
+                if frst not in locations or scnd not in locations:
+                    continue
+                fy, fx = locations[frst]
+                sy, sx = locations[scnd]
+                locations[id_] = ((fy + sy) // 2, (fx + sx) // 2)
+                edges.remove((frst, scnd))
+            if not edges:
+                del between[id_]
         # print()
+
+    if not part == 1:
+        print(f'{locations.get("X")=}')
+        input('BREAK')
 
     y, x = locations['SHOVEL']
     return f'{y},{x}'
